@@ -46,6 +46,8 @@ The Tools page is **pluggable**: you can add your own tabs from your host applic
 **1. Build the tab component.** It's an ordinary `ComponentBase` / `.razor` component — render whatever you like, inject whatever services you need. Have it implement the strongly-typed `IToolsTab<TComponent>` (where `TComponent` is the component itself); that interface supplies `TabComponent` for you, so you only declare the nav metadata:
 
 ```razor
+@using PINGWorks.SitecoreAI.BlazorSDK.Components
+@using AllIcons = PINGWorks.SitecoreBlok.BlazorUI.Icons
 @implements IToolsTab<DiagnosticsTab>
 
 <h3>Diagnostics</h3>
@@ -59,6 +61,8 @@ The Tools page is **pluggable**: you can add your own tabs from your host applic
     public string? ActiveIcon => AllIcons.IconSvg.Database;  // optional filled variant while active; falls back to Icon
 }
 ```
+
+The two `@using` lines can go in your `_Imports.razor` instead. The `AllIcons` alias matches the one the built-in tabs use.
 
 | Member | Required | Purpose |
 | - | - | - |

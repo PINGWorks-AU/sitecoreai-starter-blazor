@@ -55,6 +55,7 @@ The Content SDK has the following capabilities that the Blazor SDK does not yet 
 1. [Multi-language support](/docs/multi-language.md)
 1. [Error handling](/docs/error-handling.md)
 1. [Forms](/docs/forms.md)
+1. [Code analyzers](/docs/analyzers.md)
 
 ### The system in depth
 

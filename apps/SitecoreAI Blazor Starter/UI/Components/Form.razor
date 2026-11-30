@@ -7,7 +7,7 @@
 	<ComponentScript Src="./UI/Components/Form.razor.js" Arg="@Id" />
 }
 
-<div class="@Model.Styles" style="max-width: 100%" id="@Id">
+<div class="@Model.Styles" style="max-width: 100%" data-componentid="@Id">
 	@if ( FormContent is not null )
 	{
 		@FormContent

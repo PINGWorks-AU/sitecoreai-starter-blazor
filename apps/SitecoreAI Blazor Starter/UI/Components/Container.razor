@@ -46,7 +46,7 @@ else
 
 	private RenderFragment RenderContent()
 	{
-		return @<div class="component container-default @Model.GridParameters @Model.Styles" style="@BackgroundStyle" id="@Id">
+		return @<div class="component container-default @Model.GridParameters @Model.Styles" style="@BackgroundStyle" data-componentid="@Id">
 					<div class="component-content">
 						<div class="row">
 							<ScPlaceholder Name="container-{*}" />

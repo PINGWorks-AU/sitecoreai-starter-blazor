@@ -10,7 +10,7 @@ A simple example is shown:
 ```html
 @inherits SitecoreComponent<RichText.ViewModel>
 
-<div class="component rich-text @Model.GridParameters @Model.Styles" id="@Id">
+<div class="component rich-text @Model.GridParameters @Model.Styles" data-componentid="@Id">
     <div class="component-content">
         <ScRichText Field="@Model.Text"></ScRichText>
     </div>

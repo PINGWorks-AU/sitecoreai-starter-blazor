@@ -18,7 +18,7 @@ A Sitecore Forms rendering is mapped to the Starter Kit's `Form.razor` component
     <ComponentScript Src="./UI/Components/Form.razor.js" Arg="@Id" />
 }
 
-<div class="@Model.Styles" id="@Id">
+<div class="@Model.Styles" data-componentid="@Id">
     @if ( FormContent is not null )
     {
         @FormContent

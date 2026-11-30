@@ -1,6 +1,6 @@
 ﻿@inherits SitecoreComponent<RowSplitter.ViewModel>
 
-<div class="component row-splitter @Model.Styles @Model.GridParameters" id="@Id">
+<div class="component row-splitter @Model.Styles @Model.GridParameters" data-componentid="@Id">
 	@foreach ( int idx in Model.EnabledPlaceholderIds )
 	{
 		<div class="@( $"container-fluid {Model.ColumnStyles[idx]}" )">

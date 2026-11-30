@@ -100,7 +100,7 @@ The SDK keeps an in-process and on-disk cache of layout responses fetched from S
 | `DataPath` | string | _required_ | Folder used for on-disk cache files. Relative paths resolve against the content root. The Starter Kit uses `./App_Data`. |
 | `StoreCompressed` | bool | `false` | When `true`, cached layout responses are compressed on disk. Recommended for production. |
 | `MemoryCacheTimeout` | TimeSpan | `01:00:00` | Lifetime for in-memory cache entries. |
-| `StorageCacheTimeout` | TimeSpan | `1.00:00:00` | Lifetime for on-disk cache entries. _Note:_ the JSON property `DiskCacheTimeout` is also accepted for backwards compatibility. |
+| `StorageCacheTimeout` | TimeSpan | `1.00:00:00` | Lifetime for on-disk cache entries. |
 | `PreloadPaths` | IReadOnlyList&lt;string&gt; | `[ "/" ]` | URL paths to fetch and cache at startup so the first user request is already warm. |
 | `MaxConcurrentLayoutRequests` | int | `8` | Most layout requests sent to Experience Edge at once for pages not in the cache. |
 | `LayoutRequestQueueTimeout` | TimeSpan | `00:00:10` | How long an uncached page waits for a layout request slot before it is served as not found. |

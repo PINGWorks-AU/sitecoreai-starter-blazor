@@ -215,7 +215,7 @@ else
 `ImageVariant.razor` also needs `Id` and `IsEditing`, so it declares them as required parameters and the dispatcher passes them in:
 
 ```razor
-<div class="component image @Model.Styles @Model.GridParameters" id="@Id">
+<div class="component image @Model.Styles @Model.GridParameters" data-componentid="@Id">
     <div class="component-content">
         <span class="sc-image-wrapper">
             @if ( IsEditing || string.IsNullOrWhiteSpace( Model.TargetUrl?.Value?.Href ) )
@@ -245,7 +245,7 @@ else
 `BannerVariant.razor` shows how variant-specific helpers (computed CSS classes and inline styles) live in the variant file rather than polluting the model or the dispatcher:
 
 ```razor
-<div class="component hero-banner @Model.Styles @Model.GridParameters @BannerClassHeroBannerEmpty" id="@Id">
+<div class="component hero-banner @Model.Styles @Model.GridParameters @BannerClassHeroBannerEmpty" data-componentid="@Id">
     <div class="component-content sc-sxa-image-hero-banner" style="@BannerBackgroundStyle">
         @if ( IsEditing )
         {

@@ -104,10 +104,12 @@ function toggleMaps(dataClass)     { /* ... */ }
 
 ### Scoping to one instance with `Arg`
 
-When a page can contain more than one instance of a component, query within that instance rather than across the whole document. Pass the component `Id` as `Arg` and have your script narrow its work to that element:
+When a page can contain more than one instance of a component, query within that instance rather than across the whole document. Pass the component `Id` as `Arg`, mark the component's root element with it as `data-componentid`, and have your script narrow its work to that element.
+
+Do not use `Id` as the element's `id`. In Sitecore Pages each component is wrapped in `<code>` chrome markers whose `id` is that same rendering ID, so `getElementById` returns the marker instead of your element. The SDK's [analyzer](analyzers.md#pwsdk001) warns when it sees `id="@Id"`.
 
 ```razor
-<div id="@Id" class="carousel">
+<div data-componentid="@Id" class="carousel">
     @* ...slides... *@
 </div>
 <ComponentScript Src="./UI/Components/Carousel.razor.js" Arg="@Id" />
@@ -117,7 +119,7 @@ When a page can contain more than one instance of a component, query within that
 const controllers = new Map();
 
 export function onUpdate(id) {
-    const root = document.getElementById(id);
+    const root = document.querySelector(`[data-componentid="${CSS.escape(id)}"]`);
     if (!root || controllers.has(id))
         return;                      // already initialised this instance
 
@@ -157,6 +159,6 @@ export function onUpdate(id) {
 
 - **Reach for `ComponentScript` instead of inline `<script>`** for anything that has to survive navigation or attach event handlers. Inline scripts are fine only for content that never changes and never needs to re-run.
 - **Prefer `onUpdate` for DOM binding**, because it runs after the DOM has been patched on each navigation. Use `onLoad` for genuinely one-time work and `onDispose` for cleanup.
-- **Scope with `Arg`** when more than one instance can appear on a page, and guard `onUpdate` so re-initialisation is idempotent.
+- **Scope with `Arg`** when more than one instance can appear on a page, and guard `onUpdate` so re-initialisation is idempotent. Find the instance by `data-componentid`, not by `id`.
 - **Keep modules side-effect-light at import time.** Do your work in the lifecycle functions, not at the top level of the module, so the reference-counting and navigation hooks stay in control.
 - **Co-locate the script** with its component as `<ComponentName>.razor.js` (the Starter Kit convention) so the pair is easy to find.

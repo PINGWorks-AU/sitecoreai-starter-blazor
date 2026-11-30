@@ -93,7 +93,7 @@ Review the [Configuration settings](settings.md) documentation for the full list
         "CachingMode": "MemoryAndDisk",
         "DataPath": "./App_Data",
         "StoreCompressed": true,
-        "DiskCacheTimeout": "1.00:00:00",
+        "StorageCacheTimeout": "1.00:00:00",
         "MemoryCacheTimeout": "01:00:00",
 
         "ChangeFeed": {

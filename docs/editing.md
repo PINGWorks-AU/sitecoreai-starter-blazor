@@ -77,8 +77,9 @@ In editing mode, the placeholder component renders the empty-placeholder chrome 
 - Render fields with the matching `Sc*` component.
 - Render child content areas with `<ScPlaceholder Name="…" />`.
 - Make sure `App.razor` has the `SitecoreEditingScripts` outlet.
+- Mark the component's root element with `data-componentid="@Id"`, not `id="@Id"`. The rendering chrome already uses the rendering ID as its `id` (see [Code analyzers](analyzers.md#pwsdk001)).
 
-Do those five things and your component is fully authorable in Sitecore Pages.
+Do those six things and your component is fully authorable in Sitecore Pages.
 
 ## Next steps
 

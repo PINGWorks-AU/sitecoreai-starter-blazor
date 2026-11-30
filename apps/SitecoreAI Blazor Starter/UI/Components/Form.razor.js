@@ -11,9 +11,13 @@ export function onUpdate(id) {
     }
 }
 
+function componentSelector(id) {
+    return `[data-componentid="${CSS.escape(id)}"]`;
+}
+
 function reloadFormScript(id) {
 
-    const component = document.getElementById(id);
+    const component = document.querySelector(componentSelector(id));
     const form = component.querySelector("& > div.main-form-wrapper");
     const scrOrig = form.querySelector("& > script");
     const scrNew = document.createElement("script");
@@ -27,7 +31,7 @@ function reloadFormScript(id) {
     Array.from(scrOrig.attributes).forEach(a => { scrNew.setAttribute(a.name, a.value); });
     scrNew.text = scrOrig.textContent.replace(
         'document.currentScript.parentNode',
-        `document.getElementById(${JSON.stringify(id)})`
+        `document.querySelector(${JSON.stringify(componentSelector(id))})`
     );
 
     // re-add the element to the dom
