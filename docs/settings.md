@@ -1,7 +1,7 @@
 # Configuration settings
 [&lt; Docs index](index.md)
 
-Three configuration sections drive the Blazor SDK: `SitecoreSettings`, `SyncSettings` and `ComponentResolverSettings`. They are bound to strongly-typed options classes during `AddSitecoreBlazorSDK( builder.Configuration )` and consumed throughout the SDK via `IOptions<T>`. Everything described below can be supplied through `appsettings.json`, environment variables, User Secrets, or any other configuration provider you have wired into the host.
+Five configuration sections drive the Blazor SDK: `SitecoreSettings`, `SyncSettings`, `Webhooks`, `UserCaches` and `ComponentResolverSettings`. They are bound to strongly-typed options classes during `AddSitecoreBlazorSDK( builder.Configuration )` and consumed throughout the SDK via `IOptions<T>`. Everything described below can be supplied through `appsettings.json`, environment variables, User Secrets, or any other configuration provider you have wired into the host.
 
 The Starter Kit ships with a working `appsettings.json` and `appsettings.Development.json`. Use them as your starting point; the tables below explain each setting in detail.
 
@@ -27,7 +27,7 @@ This section configures how your application talks to Sitecore Experience Edge, 
 | `EditingConfigPackages` | IReadOnlyDictionary&lt;string,string&gt; | Content SDK defaults | Optional list of npm packages and versions returned in the editing handshake payload. The defaults advertise Content SDK compatibility so Design Studio recognises the head. Override to track a specific Content SDK version. |
 | `DesignStudio` | DesignStudioSettings | _see below_ | Settings for Design Studio code-extraction and upload support. |
 | `UseJssMediaUrls` | bool | `false` | When `true`, media URLs use the `jssmedia` segment in place of `media`. |
-| `WebhookPath` | string | `"/api/webhooks/publish"` | Path for the publish webhook endpoint the SDK registers. |
+| `WebhookPath` | string | `"/api/webhooks/publish"` | Path of the `Publish` webhook (the one `SyncSettings.ChangeFeed` defines). Named webhooks under [`Webhooks`](#webhooks) use `/api/webhooks/{name}` unless they set `Path`. |
 | `EditingPath` | string | `"/api/editing/config"` | Path for the editing handshake endpoint. Mirrors the `ServerSideRenderingEngineConfigUrl` value on the Default Rendering Host item. |
 | `RenderingPath` | string | `"/api/editing/render"` | Path for the editing render callback. |
 | `GetTrackingTokenPath` | string | `"/api/token"` | Path for the analytics tracking token endpoint. |
@@ -88,7 +88,7 @@ Settings for the built-in Tools page at `/.tools`.
 | Property | Type | Default | Description |
 | - | - | - | - |
 | `TrackCacheStatistics` | bool | `true` | Record a lightweight key + timestamp index so the Cache tool can list in-memory items. Set `false` on memory-sensitive hosts to switch it off. |
-| `CacheToolsReadOnly` | bool | `false` | Make the Tools page view-only: hide and disable every write action across all tabs - the Cache tab's **Delete** / **Clear** / **Clear log**, the Page URLs **Reload from Sitecore**, the Edge Webhooks **Delete**, and the Edge Settings **Save** / **Clear tenant cache**. |
+| `CacheToolsReadOnly` | bool | `false` | Make the Tools page view-only: hide and disable every write action across all tabs - the Cache tab's **Delete** / **Clear** / **Clear log**, the Page URLs **Reload from Sitecore**, the Webhooks **Re-register** / **Delete**, the User caches rebuild / clear, and the Edge Settings **Save** / **Clear tenant cache**. |
 
 ## SyncSettings
 
@@ -105,6 +105,7 @@ The SDK keeps an in-process and on-disk cache of layout responses fetched from S
 | `MaxConcurrentLayoutRequests` | int | `8` | Most layout requests sent to Experience Edge at once for pages not in the cache. |
 | `LayoutRequestQueueTimeout` | TimeSpan | `00:00:10` | How long an uncached page waits for a layout request slot before it is served as not found. |
 | `ChangeFeed` | ChangeFeedSettings? | `null` | Nested settings that wire the SDK into Sitecore Edge's publishing webhook for automatic cache invalidation. Omit to disable. |
+| `Webhooks` | IReadOnlyList&lt;string&gt;? | `null` | Names of the [webhooks](webhooks.md) that clear the layout and route caches. `null` means the webhook named `Publish`. |
 | `CrossInstance` | CrossInstanceSettings? | `null` | Nested settings that coordinate cache clears across multiple instances through a shared volume. Omit for a single instance. See [Caching & content sync](caching-sync.md#multi-instance-cache-coordination). |
 
 ### SyncSettings.CrossInstance
@@ -115,7 +116,7 @@ Coordinates cache clears across load-balanced instances through a signal file on
 | - | - | - | - |
 | `SharedPath` | string | _required_ | Directory on a volume shared by every instance (e.g. a mounted Azure Files share) that holds the cache-clear signal file. |
 | `PollInterval` | TimeSpan | `00:00:10` | How often each instance checks the signal file for a newer cache-clear token. Set to `00:00:00` to turn coordination off without removing the section. |
-| `InstanceId` | string? | machine name | Identifies the originating instance in the signal file and the cache-clear log. |
+| `InstanceId` | string? | machine name | Must be unique per instance. Identifies the originating instance in the signal file, the cache-clear log and forwarded webhook change sets. |
 | `SignalFileName` | string | `"cache-signal.json"` | Name of the signal file within `SharedPath`. Give each app its own name when several apps share one storage account. |
 
 ### SyncSettings.ChangeFeed
@@ -124,14 +125,75 @@ Coordinates cache clears across load-balanced instances through a signal file on
 | - | - | - | - |
 | `ClientId` | string | _required_ | Edge API (administration) client identifier. Treat as a secret. |
 | `ClientSecret` | string | _required_ | Edge API (administration) client secret. Treat as a secret. |
-| `WebhookReceiverBase` | Uri | _required_ | The publicly-reachable base URL of this application. The SDK appends `WebhookPath` to this when registering itself with Edge. |
-| `AutoCreateEdgeWebhook` | bool | `false` | When `true`, the SDK uses the supplied credentials to register the publish webhook with Sitecore Edge on startup. Set to `false` if you manage webhook registration outside the application. _Note:_ turning this off does not stop the credentials being used - they still power the Edge Webhooks and Edge Settings tools whenever they're supplied. |
-| `WebhookApiKey` | string? | `null` | Shared secret that incoming publish webhook calls must present in the `x-apikey` header. When blank and `AutoCreateEdgeWebhook` is `true`, the SDK generates a random key at startup and registers the webhook with it. |
-| `UniqueId` | string? | machine name | Label the SDK stamps on the webhook it auto-creates, for identification. When blank, the machine name is used. Environments sharing one Edge tenant are kept apart by their `WebhookReceiverBase`, not this label. |
+| `WebhookReceiverBase` | Uri | _required_ | The publicly-reachable base URL of this application. The SDK appends `WebhookPath` to this when registering the `Publish` webhook with Edge. |
+| `AutoCreateEdgeWebhook` | bool | `false` | Maps to `Webhooks:Publish:AutoRegister`. When `true`, the SDK uses the supplied credentials to register the `Publish` webhook with Sitecore Edge on startup, and needs an absolute `WebhookReceiverBase`. Set to `false` if you manage webhook registration outside the application. _Note:_ turning this off does not stop the credentials being used - they still power the Edge Webhooks sub-tab and the Edge Settings tool whenever they're supplied. |
+| `WebhookApiKey` | string? | `null` | Shared secret that incoming publish webhook calls must present in the `x-apikey` header. When blank and `AutoCreateEdgeWebhook` is `true`, the key is derived from `ClientSecret` and the webhook label, so every machine in a cluster computes the same key, and the webhook is registered with it. |
+| `UniqueId` | string? | machine name | Label of the `Publish` webhook. Give every machine in a cluster the same value, and give each cluster (for example staging and production) its own value. When it is blank the machine name is used: each machine registers its own Edge webhook and deletes the others at the same URL, so only the last machine to start holds the webhook and its API key, and calls the load balancer sends to the other machines are rejected. With the same value, every machine in the cluster shares one webhook and one key. Named webhooks are labelled `{application name}:{name}` (see [Webhooks](webhooks.md#labels-and-clusters)). |
 | `CacheClearDebounceSecs` | int | `30` | Window during which repeated publish notifications are coalesced into a single cache clear. |
 
 > [!NOTE]
-> The `ChangeFeed` credentials (`ClientId` / `ClientSecret`) double as the **Edge administration credentials** for the Tools page. When they're set, the Edge Webhooks and Edge Settings tools are available; when they're absent, those tabs show a "credentials required" state. This is independent of `AutoCreateEdgeWebhook`.
+> The `ChangeFeed` credentials (`ClientId` / `ClientSecret`) double as the **Edge administration credentials** for the Tools page. When they're set, the Edge Webhooks sub-tab and the Edge Settings tool are available; when they're absent, those tabs show a "credentials required" state. This is independent of `AutoCreateEdgeWebhook`.
+
+## Webhooks
+
+Named webhooks are declared under a top-level `Webhooks` section, keyed by name. A name may contain letters, digits, `-` and `_` and is case-insensitive. See [Webhooks](webhooks.md) for what each type does and how it registers.
+
+```json
+{
+  "Webhooks": {
+    "Content": {
+      "Type": "ItemEvent",
+      "Events": [ "ItemSaved", "ItemDeleting", "ItemMoved" ],
+      "Root": "{GUID}",
+      "ClientId": "...",
+      "ClientSecret": "..."
+    }
+  }
+}
+```
+
+| Property | Type | Default | Description |
+| - | - | - | - |
+| `Type` | enum | _required_ | `EdgePublish`, `ItemEvent`, `SubmitAction` or `ValidationAction`. |
+| `Events` | List&lt;enum&gt; | `[]` | `EdgePublish`: exactly one of `OnEnd` or `OnUpdate`. `ItemEvent`: one or more item and publish events (`ItemAdded`, `ItemSaved`, `ItemDeleting`, `ItemMoved`, `PublishEnd` and so on). Not used by `SubmitAction` or `ValidationAction`. |
+| `AutoRegister` | bool | `true` | When `true`, the SDK registers the webhook with Sitecore on startup (and from the Tools page **Re-register**). When `false`, the host only receives calls and you create the registration yourself. |
+| `ClientId` / `ClientSecret` | string? | `null` | Credentials used to register. `EdgePublish` needs Edge administration credentials; the CM types need an environment Automation client. Required when `AutoRegister` is `true`. Treat as secrets. |
+| `ReceiverBase` | Uri? | `SyncSettings.ChangeFeed.WebhookReceiverBase` | Publicly reachable base URL of this host. Must be absolute and is required (here or through `ChangeFeed`) when `AutoRegister` is `true`. |
+| `Path` | string | `/api/webhooks/{name}` | Route this host maps for the webhook. Must be unique across enabled webhooks. |
+| `ApiKey` | string? | derived | Shared secret sent in the `x-apikey` header. When unset and `AutoRegister` is `true`, derived from `ClientSecret` and `Label`, so every machine in a cluster computes the same key. Required when `AutoRegister` is `false`. |
+| `Label` | string | `{UniqueId}:{name}` | Identifies the registration. `{UniqueId}` is the host's application name (`IHostEnvironment.ApplicationName`). Set it per webhook when two clusters running the same app (for example staging and production) register against the same Edge tenant or CM. |
+| `Root` | Guid? | `null` | `ItemEvent`: only items at or below this item. |
+| `Templates` | List&lt;Guid&gt; | `[]` | `ItemEvent`: only items of these templates. |
+| `Target` | Guid? | `null` | `SubmitAction`: the item under which the Submit Action is created. Required when `AutoRegister` is `true`. |
+| `Command` | Guid? | `null` | `ValidationAction`: the workflow command the validation applies to. Required when `AutoRegister` is `true`. |
+| `TimeoutMs` | int | `2500` | `ValidationAction`: how long validators have to answer. Must be greater than 0 and shorter than the time the CM waits. |
+| `OnTimeout` | enum | `FailClosed` | `ValidationAction`: `FailClosed` blocks the command when validators time out; `FailOpen` lets it proceed. |
+| `DebounceSecs` | int | `30` | Change webhooks: quiet period before collected changes are dispatched. Must be 0 or more. |
+| `MaxItemsPerBatch` | int | `2000` | Change webhooks: pending items that trigger an immediate dispatch. Must be 1 or more. |
+| `Enabled` | bool | `true` | Set `false` to switch the webhook off without removing its configuration. |
+
+Startup fails with a configuration error when a webhook is invalid, for example an `EdgePublish` webhook without exactly one event, `AutoRegister` without credentials or a receiver base, `AutoRegister: false` without an `ApiKey`, or two enabled webhooks sharing a path.
+
+A `SyncSettings.ChangeFeed` section defines a webhook named `Publish` when no `Webhooks:Publish` entry exists. `SyncSettings.Webhooks` chooses which webhooks clear the layout and route caches.
+
+## UserCaches
+
+[User caches](user-caches.md) are declared under a top-level `UserCaches` section, keyed by the name passed to `AddUserCache<T>( name )`. A registered cache with no section, or a section with no registered cache, fails startup.
+
+| Property | Type | Default | Description |
+| - | - | - | - |
+| `Kind` | enum | _required_ | `Dataset` or `Lookup`. Must match the type registered for the name. |
+| `CachingMode` | enum | `MemoryAndDisk` | `MemoryAndDisk`, `MemoryOnly` or `Disabled`. |
+| `Rebuild` | string? | `null` | Six-field cron expression, seconds first: `"0 0 * * * *"` is hourly. A five-field expression fails startup. Unset means no timed rebuild. |
+| `RebuildTimeZone` | string | `UTC` | IANA or Windows time zone ID that `Rebuild` is evaluated in. |
+| `MaxAge` | TimeSpan? | `null` | `Dataset`: a stored version older than this is rebuilt in the background at startup while it is served. |
+| `Webhooks` | List&lt;string&gt; | `[]` | Names of the change webhooks that feed this cache. |
+| `ReadinessRequired` | bool | `false` | `Dataset`: the [readiness probe](health.md) waits until a version exists. |
+| `RetrySeconds` | int | `30` | Seconds before a failed build is retried while no version exists. |
+| `Priority` | enum | `Normal` | `Lookup`: memory cache priority. |
+| `MemoryCacheTimeout` | TimeSpan? | `SyncSettings.MemoryCacheTimeout` | `Lookup`: memory entry lifetime. |
+| `StorageCacheTimeout` | TimeSpan? | `SyncSettings.StorageCacheTimeout` | `Lookup`: stored entry lifetime. |
+| `StoreCompressed` | bool? | `SyncSettings.StoreCompressed` | Compress stored files. |
 
 ## ComponentResolverSettings
 
@@ -147,7 +209,7 @@ A simple convention works well:
 
 - `appsettings.json` - non-secret configuration that is the same across all environments, plus environment-specific overrides such as `EnvironmentHostName` and `SiteName`.
 - `appsettings.Development.json` - developer-only overrides such as detailed errors or pointing `CachingMode` at `Disabled`.
-- User Secrets (in development) and environment variables (in deployed environments) - everything sensitive: `EditingSecret`, `EdgeContextId`, `ChangeFeed.ClientId`, `ChangeFeed.ClientSecret`, `CacheResetApiKey`, `WebhookApiKey`.
+- User Secrets (in development) and environment variables (in deployed environments) - everything sensitive: `EditingSecret`, `EdgeContextId`, `ChangeFeed.ClientId`, `ChangeFeed.ClientSecret`, `CacheResetApiKey`, `WebhookApiKey`, and `Webhooks:<name>:ClientId` / `ClientSecret` / `ApiKey`. Webhooks of the CM types (`ItemEvent`, `SubmitAction`, `ValidationAction`) need an environment Automation client, not Edge administration credentials.
 
 ## Next steps
 

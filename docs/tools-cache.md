@@ -41,7 +41,7 @@ Both actions are hidden when `SitecoreSettings.Tools.CacheToolsReadOnly` is `tru
 Every cache clear and item delete is recorded to an **event log**, so you can see *why* the cache emptied — a publish, a manual reset, an API call. The Events tab renders the log as a table of:
 
 - **Time** — when it happened. A **GMT / Local time** switch toggles between UTC and your browser's local zone (rendered with the Blok `LocalTime` component, which formats in the visitor's time zone rather than the server's).
-- **Source** — what triggered it: `Webhook` (a publish notification), `Api` (the cache-reset endpoint), `Tools` (this page), `External` (a direct `ICacheEvictor` call in your own code), or `CrossInstance` (a clear signalled by another instance through [multi-instance coordination](caching-sync.md#multi-instance-cache-coordination)).
+- **Source** — what triggered it: `Webhook` (a notification from any webhook listed in `SyncSettings.Webhooks`, by default the `Publish` webhook), `Api` (the cache-reset endpoint), `Tools` (this page), `External` (a direct `ICacheEvictor` call in your own code), or `CrossInstance` (a clear signalled by another instance through [multi-instance coordination](caching-sync.md#multi-instance-cache-coordination)).
 - **Scope** — whether it cleared all items or a single one.
 - **Item key** — recorded for single-item deletes.
 

@@ -139,6 +139,9 @@ You can get these values from the following locations:
 - SyncSettings.ChangeFeed - these values allow the SDK to manage a webhook subscription for detecting content changes. In the Sitecore Deploy portal, navigate to 'Credentials' and create a new set of `Edge administration` credentials at either the Environment or Organization scope, as required (Environment is recommended).
   - ClientID - the value is listed under `Client ID`
   - ClientSecret - the value is listed under `Client Secret`
+  - UniqueId - give every machine in a cluster the same value, and each cluster (for example staging and production) its own (not a secret, so it belongs in `appsettings.json`). It labels the `Publish` webhook; see [Webhooks](webhooks.md).
+
+Further webhooks (Content Management item events, workflow validation) are declared under a top-level `Webhooks` section, and your own persistent caches under `UserCaches`. Both are optional; see [Webhooks](webhooks.md), [User caches](user-caches.md) and [Configuration settings](settings.md).
 
 ## Installing from scratch
 
@@ -172,6 +175,10 @@ If you don't want to use the Blazor template included in the Starter Kit, there'
     ```
 
 `SitecoreEditingScripts` is rendered automatically by the SDK while editing - you do not need to opt-in to it explicitly inside your layout.
+
+## Webhook-only host (optional)
+
+A host that only receives webhooks (for example an Azure Functions isolated worker) can use the webhook layer without the rest of the SDK. A full host needs nothing extra: `AddSitecoreBlazorSDK()` and `UseSitecoreBlazorSDK()` include it. See [Webhooks](webhooks.md#webhook-only-host) for the registration calls and requirements.
 
 ## Next steps
 

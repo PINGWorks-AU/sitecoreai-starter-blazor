@@ -1,5 +1,6 @@
 using BlazorStarter.Apis.Webhooks;
 using BlazorStarter.UI;
+using BlazorStarter.Webhooks;
 using PINGWorks.SitecoreAI.BlazorSDK.Components;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,14 @@ builder.Services
 	.AddStarterKit()
 	.AddRazorComponents()
 	.AddInteractiveServerComponents();
+
+// Examples for the Webhooks / UserCaches sections in appsettings.json. Each is registered only when its section exists.
+if ( builder.Configuration.GetSection( "Webhooks:EdgeContent" ).Exists() )
+	builder.Services.AddWebhookSubscriber<ExampleWebhookSubscriber>( "EdgeContent" );
+if ( builder.Configuration.GetSection( "Webhooks:PageApproval" ).Exists() )
+	builder.Services.AddWorkflowValidator<ExampleWorkflowValidator>( "PageApproval" );
+if ( builder.Configuration.GetSection( "UserCaches:Products" ).Exists() )
+	builder.Services.AddUserCache<ExampleDatasetCache>( "Products" );
 
 var app = builder.Build();
 

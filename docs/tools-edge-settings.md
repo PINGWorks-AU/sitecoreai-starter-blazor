@@ -7,7 +7,7 @@ It talks to Sitecore through the Experience Edge **Admin SDK**.
 
 ## Credentials required
 
-Like the [Edge Webhooks](tools-webhooks.md) tool, this needs Edge **administration credentials** — `SyncSettings.ChangeFeed.ClientId` and `ClientSecret` (set via [User Secrets](settings.md)). Without them the tab shows a **403 “Credentials required”** state instead of the settings form.
+Like the [Webhooks](tools-webhooks.md) tool's Edge Webhooks sub-tab, this needs Edge **administration credentials** — `SyncSettings.ChangeFeed.ClientId` and `ClientSecret` (set via [User Secrets](settings.md)). Without them the tab shows a **403 “Credentials required”** state instead of the settings form.
 
 ## The settings
 
@@ -41,6 +41,6 @@ The Edge Settings tool is part of the Tools page and inherits its protection —
 ## Related
 
 - [Caching and content sync](caching-sync.md) — the SDK's own cache, and how publishes drive invalidation.
-- [Edge Webhooks](tools-webhooks.md) — the other Admin-SDK-backed tool.
+- [Webhooks](tools-webhooks.md) — the other Admin-SDK-backed tool (its Edge Webhooks sub-tab).
 - [The Tools page](tools.md) — the container and how `/.tools` is secured.
 - [Configuration settings](settings.md) — the `SyncSettings.ChangeFeed` credentials.

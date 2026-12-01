@@ -43,16 +43,16 @@ When Edge returns no layout for a route or item id, the miss is remembered for 2
 
 ## Staying fresh: the publish webhook
 
-Content changes in Sitecore are published to Experience Edge. To learn about those publishes, the SDK registers a **webhook** with Edge and exposes a receiver endpoint (default `/api/webhooks/publish`). The flow is:
+Content changes in Sitecore are published to Experience Edge. To learn about those publishes, the SDK registers a [webhook](webhooks.md) named `Publish` with Edge (defined by `SyncSettings.ChangeFeed`) and exposes a receiver endpoint (default `/api/webhooks/publish`). `SyncSettings.Webhooks` chooses which webhooks clear the cache; when unset it is the `Publish` webhook. The flow is:
 
 1. An editor publishes in Sitecore; Edge calls the SDK's webhook receiver.
-2. The receiver asks the cache evictor to clear.
+2. The receiver passes the notification to the cache evictor.
 3. The evictor **debounces** - a burst of publish notifications (common during a large publish) is collapsed into a single clear after `SyncSettings.ChangeFeed.CacheClearDebounceSecs` of quiet (default 30 seconds).
 4. When the debounce window elapses, the evictor clears the disk cache, rebuilds the site map from Edge, clears the memory cache, and raises an `OnCacheCleared` event.
 
 ### Registering the webhook automatically
 
-If `SyncSettings.ChangeFeed.AutoCreateEdgeWebhook` is `true`, the SDK uses the `ChangeFeed.ClientId` / `ClientSecret` credentials to register the webhook with Edge on startup, pointing it at `ChangeFeed.WebhookReceiverBase` + the publish path. On startup it first removes every existing webhook that targets that same receiver URL, then creates one, so duplicates can't accumulate - including webhooks left behind by instances that have since been recycled. Each webhook is labelled from `ChangeFeed.UniqueId` (or the machine name when that's not set) for identification; environments that share one Edge tenant stay distinct because each has its own `WebhookReceiverBase`.
+If `SyncSettings.ChangeFeed.AutoCreateEdgeWebhook` is `true`, the SDK uses the `ChangeFeed.ClientId` / `ClientSecret` credentials to register the webhook with Edge on startup, pointing it at `ChangeFeed.WebhookReceiverBase` + the publish path. The webhook is labelled with `ChangeFeed.UniqueId` (or the machine name when that's not set). On startup the SDK finds the webhook carrying that label and updates only the fields that differ, creating it when it doesn't exist. Other webhooks on the same URL with a different label are removed, so duplicates can't accumulate - including webhooks left behind by machines that have since been recycled. Webhooks on other URLs are left alone. Give every machine in a cluster the same `UniqueId`, and give each cluster (for example staging and production) its own value. When it is blank the machine name is used: each machine registers its own Edge webhook and deletes the others at the same URL, so only the last machine to start holds the webhook and its API key, and calls the load balancer sends to the other machines are rejected. With the same value, every machine in the cluster shares one webhook and one key. See [Webhooks](webhooks.md) for registration in full.
 
 Set `AutoCreateEdgeWebhook` to `false` if you'd rather manage webhook registration yourself (for example through infrastructure-as-code).
 
@@ -61,7 +61,11 @@ Set `AutoCreateEdgeWebhook` to `false` if you'd rather manage webhook registrati
 
 ### Securing the receiver
 
-Set `ChangeFeed.WebhookApiKey` to require an `x-apikey` header on incoming publish notifications. When `AutoCreateEdgeWebhook` is on, the SDK configures Edge to send this header, so the two stay in step automatically. If `AutoCreateEdgeWebhook` is on and no key is set, the SDK generates a random key at startup and registers the webhook with it.
+Set `ChangeFeed.WebhookApiKey` to require an `x-apikey` header on incoming publish notifications. When `AutoCreateEdgeWebhook` is on, the SDK configures Edge to send this header, so the two stay in step automatically. If `AutoCreateEdgeWebhook` is on and no key is set, the key is derived from `ChangeFeed.ClientSecret` and the webhook label, so every machine in a cluster computes the same key and registers the webhook with it.
+
+## User caches and SDK clears
+
+An SDK cache clear empties the layout and route caches and rebuilds the site map. It does not touch [user caches](user-caches.md), which hold your own data under `{DataPath}/user/{name}/`. A user cache decides what a clear means for it: its `OnCacheCleared` handler returns `Ignore`, `Rebuild` or `Clear`. See [User caches](user-caches.md).
 
 ## Multi-instance cache coordination
 
@@ -83,6 +87,12 @@ Behind a load balancer, a publish webhook reaches only the one instance the bala
 ```
 
 Only the signal and the generation token are written to coordinate; the cache itself is written atomically (a temp file renamed into place) and its clear tolerates files other instances hold open, so a cache shared between instances never yields a torn read. On startup an instance adopts the current token without clearing, since it has just loaded fresh content. Coordination is opt-in: omit the `CrossInstance` section, or set `PollInterval` to `00:00:00`, to leave each instance independent.
+
+The same shared path also coordinates the rest of the webhook layer:
+
+- **Webhook change sets** - a change webhook (such as an item event) reaches only one instance. That instance forwards the change set to its peers through `{SharedPath}/webhooks/{name}/`, and each peer processes it as a forwarded set. Forwarded sets do not clear the SDK cache again, because peers learn of the clear through the signal file above.
+- **User caches** - when `SharedPath` is set, each [user cache](user-caches.md) stores its files under `{SharedPath}/user/{name}/`, so one instance builds and the others reload.
+- **`InstanceId`** - must be unique per instance; it names each instance's forwarded change-set files and the origin in the cache-clear log.
 
 `SharedPath` is set per environment - for example `/home/site/wwwroot/appdata/Sync` on Linux App Service and `c:\home\appdata\Sync` on Windows. Give each app its own `SignalFileName` when several share one storage account. See [Configuration settings](settings.md#syncsettingscrossinstance) for every property.
 
