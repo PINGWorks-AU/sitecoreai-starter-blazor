@@ -27,6 +27,7 @@ This section configures how your application talks to Sitecore Experience Edge, 
 | `EditingConfigPackages` | IReadOnlyDictionary&lt;string,string&gt; | Content SDK defaults | Optional list of npm packages and versions returned in the editing handshake payload. The defaults advertise Content SDK compatibility so Design Studio recognises the head. Override to track a specific Content SDK version. |
 | `DesignStudio` | DesignStudioSettings | _see below_ | Settings for Design Studio code-extraction and upload support. |
 | `UseJssMediaUrls` | bool | `false` | When `true`, media URLs use the `jssmedia` segment in place of `media`. |
+| `Media` | SitecoreMediaSettings | _see below_ | Settings for classic media paths (`/-/media/…`). |
 | `WebhookPath` | string | `"/api/webhooks/publish"` | Path of the `Publish` webhook (the one `SyncSettings.ChangeFeed` defines). Named webhooks under [`Webhooks`](#webhooks) use `/api/webhooks/{name}` unless they set `Path`. |
 | `EditingPath` | string | `"/api/editing/config"` | Path for the editing handshake endpoint. Mirrors the `ServerSideRenderingEngineConfigUrl` value on the Default Rendering Host item. |
 | `RenderingPath` | string | `"/api/editing/render"` | Path for the editing render callback. |
@@ -50,6 +51,15 @@ This section configures how your application talks to Sitecore Experience Edge, 
 | `EventsCookie` | CookieSettings | `Name = "sc_cid"` | Settings for the event-tracking cookie itself (`Name`, `Domain`, `Path`, `ExpiryDays`). |
 | `ProfileCookie` | CookieSettings | `Name = "sc_cid_personalize"` | Settings for the guest-profile cookie. |
 | `ServiceEndpoint` | string? | `null` | Override URL for the analytics ingestion endpoint. Leave `null` to use the default. |
+
+### SitecoreSettings.Media
+
+Classic media paths (`/-/media/…`, `/~/media/…`, `/-/jssmedia/…`) answer on every host. See [Media paths](editing.md#media-paths).
+
+| Property | Type | Default | Description |
+| - | - | - | - |
+| `EdgeMediaBaseUrl` | string? | `null` | The published media base for your tenant, e.g. `https://edge.sitecorecloud.io/<tenant>`, without a trailing `/media`. Take it from any published media URL: it is everything before `/media/`. Required on delivery hosts (`EnableEditingMode = false`); without it, classic media paths return `404` there and a warning is logged at startup. Must be an absolute `https` URL, or startup fails. Not used on editing hosts. |
+| `PreviewImageCacheTimeout` | TimeSpan | `00:00:00` | Editing hosts only (`EnableEditingMode` with an `EditingSecret`). How long images the editing host fetches from the CM stay in the disk cache under `SyncSettings:DataPath/PreviewImages`, e.g. `7.00:00:00`. Expired images are removed at startup and every 24 hours. Zero turns the disk cache off, and every request fetches the image from the CM. Not used on delivery hosts. See [Unpublished images on an editing host](editing.md#unpublished-images-on-an-editing-host). |
 
 ### SitecoreSettings.DesignStudio
 
@@ -88,7 +98,7 @@ Settings for the built-in Tools page at `/.tools`.
 | Property | Type | Default | Description |
 | - | - | - | - |
 | `TrackCacheStatistics` | bool | `true` | Record a lightweight key + timestamp index so the Cache tool can list in-memory items. Set `false` on memory-sensitive hosts to switch it off. |
-| `CacheToolsReadOnly` | bool | `false` | Make the Tools page view-only: hide and disable every write action across all tabs - the Cache tab's **Delete** / **Clear** / **Clear log**, the Page URLs **Reload from Sitecore**, the Webhooks **Re-register** / **Delete**, the User caches rebuild / clear, and the Edge Settings **Save** / **Clear tenant cache**. |
+| `CacheToolsReadOnly` | bool | `false` | Make the Tools page view-only: hide and disable every write action across all tabs - the Cache tab's **Delete** / **Clear** / **Clear log**, the Page URLs **Reload from Sitecore**, the Webhooks **Re-register** / **Delete**, the User caches rebuild / clear, the Image cache **Remove** / **Clear**, and the Edge settings **Save** / **Clear tenant cache**. |
 
 ## SyncSettings
 
@@ -126,13 +136,13 @@ Coordinates cache clears across load-balanced instances through a signal file on
 | `ClientId` | string | _required_ | Edge API (administration) client identifier. Treat as a secret. |
 | `ClientSecret` | string | _required_ | Edge API (administration) client secret. Treat as a secret. |
 | `WebhookReceiverBase` | Uri | _required_ | The publicly-reachable base URL of this application. The SDK appends `WebhookPath` to this when registering the `Publish` webhook with Edge. |
-| `AutoCreateEdgeWebhook` | bool | `false` | Maps to `Webhooks:Publish:AutoRegister`. When `true`, the SDK uses the supplied credentials to register the `Publish` webhook with Sitecore Edge on startup, and needs an absolute `WebhookReceiverBase`. Set to `false` if you manage webhook registration outside the application. _Note:_ turning this off does not stop the credentials being used - they still power the Edge Webhooks sub-tab and the Edge Settings tool whenever they're supplied. |
+| `AutoCreateEdgeWebhook` | bool | `false` | Maps to `Webhooks:Publish:AutoRegister`. When `true`, the SDK uses the supplied credentials to register the `Publish` webhook with Sitecore Edge on startup, and needs an absolute `WebhookReceiverBase`. Set to `false` if you manage webhook registration outside the application. _Note:_ turning this off does not stop the credentials being used - they still power the Edge Webhooks sub-tab and the Edge settings tool whenever they're supplied. |
 | `WebhookApiKey` | string? | `null` | Shared secret that incoming publish webhook calls must present in the `x-apikey` header. When blank and `AutoCreateEdgeWebhook` is `true`, the key is derived from `ClientSecret` and the webhook label, so every machine in a cluster computes the same key, and the webhook is registered with it. |
 | `UniqueId` | string? | machine name | Label of the `Publish` webhook. Give every machine in a cluster the same value, and give each cluster (for example staging and production) its own value. When it is blank the machine name is used: each machine registers its own Edge webhook and deletes the others at the same URL, so only the last machine to start holds the webhook and its API key, and calls the load balancer sends to the other machines are rejected. With the same value, every machine in the cluster shares one webhook and one key. Named webhooks are labelled `{application name}:{name}` (see [Webhooks](webhooks.md#labels-and-clusters)). |
 | `CacheClearDebounceSecs` | int | `30` | Window during which repeated publish notifications are coalesced into a single cache clear. |
 
 > [!NOTE]
-> The `ChangeFeed` credentials (`ClientId` / `ClientSecret`) double as the **Edge administration credentials** for the Tools page. When they're set, the Edge Webhooks sub-tab and the Edge Settings tool are available; when they're absent, those tabs show a "credentials required" state. This is independent of `AutoCreateEdgeWebhook`.
+> The `ChangeFeed` credentials (`ClientId` / `ClientSecret`) double as the **Edge administration credentials** for the Tools page. When they're set, the Edge Webhooks sub-tab and the Edge settings tool are available; when they're absent, those tabs show a "credentials required" state. This is independent of `AutoCreateEdgeWebhook`.
 
 ## Webhooks
 
@@ -184,12 +194,13 @@ A `SyncSettings.ChangeFeed` section defines a webhook named `Publish` when no `W
 | - | - | - | - |
 | `Kind` | enum | _required_ | `Dataset` or `Lookup`. Must match the type registered for the name. |
 | `CachingMode` | enum | `MemoryAndDisk` | `MemoryAndDisk`, `MemoryOnly` or `Disabled`. |
-| `Rebuild` | string? | `null` | Six-field cron expression, seconds first: `"0 0 * * * *"` is hourly. A five-field expression fails startup. Unset means no timed rebuild. |
+| `Rebuild` | string? | `null` | Six-field cron expression, seconds first: `"0 0 * * * *"` is hourly. A five-field expression fails startup. Unset, blank or `"0"` means no timed rebuild, which is the default. |
 | `RebuildTimeZone` | string | `UTC` | IANA or Windows time zone ID that `Rebuild` is evaluated in. |
 | `MaxAge` | TimeSpan? | `null` | `Dataset`: a stored version older than this is rebuilt in the background at startup while it is served. |
 | `Webhooks` | List&lt;string&gt; | `[]` | Names of the change webhooks that feed this cache. |
 | `ReadinessRequired` | bool | `false` | `Dataset`: the [readiness probe](health.md) waits until a version exists. |
-| `RetrySeconds` | int | `30` | Seconds before a failed build is retried while no version exists. |
+| `RetrySeconds` | int | `30` | Seconds between retries of a failed build while no version exists. |
+| `RetryCount` | int | `0` | How many times a failed build is retried, `RetrySeconds` apart, while no version exists. `0` means no retries. |
 | `Priority` | enum | `Normal` | `Lookup`: memory cache priority. |
 | `MemoryCacheTimeout` | TimeSpan? | `SyncSettings.MemoryCacheTimeout` | `Lookup`: memory entry lifetime. |
 | `StorageCacheTimeout` | TimeSpan? | `SyncSettings.StorageCacheTimeout` | `Lookup`: stored entry lifetime. |

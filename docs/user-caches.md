@@ -42,12 +42,13 @@ Every property of a `UserCaches:<name>` section.
 | - | - | - | - |
 | `Kind` | enum | _required_ | `Dataset` or `Lookup`. Must match the registered class. |
 | `CachingMode` | enum | `MemoryAndDisk` | `MemoryAndDisk`, `MemoryOnly` or `Disabled`. See [Caching modes](#caching-modes). |
-| `Rebuild` | string? | `null` | When to rebuild, as a **six-field** cron expression with seconds first: `"0 0 * * * *"` is hourly, `"0 0 3 * * *"` is 03:00 daily. A five-field expression fails startup. Unset: no timed rebuild. |
+| `Rebuild` | string? | `null` | When to rebuild, as a **six-field** cron expression with seconds first: `"0 0 * * * *"` is hourly, `"0 0 3 * * *"` is 03:00 daily. A five-field expression fails startup. Unset, blank or `"0"`: no timed rebuild (the default). |
 | `RebuildTimeZone` | string | `"UTC"` | IANA or Windows time zone ID for `Rebuild`. An unknown ID fails startup. |
 | `MaxAge` | TimeSpan? | `null` | `Dataset`: a stored version older than this is served at startup while a new one builds in the background. |
 | `Webhooks` | List&lt;string&gt; | `[]` | Names of the change webhooks that feed this cache. |
 | `ReadinessRequired` | bool | `false` | `Dataset`: the [readiness probe](health.md) reports not ready until a version exists. |
-| `RetrySeconds` | int | `30` | `Dataset`: seconds before a failed build is retried while no version exists. |
+| `RetrySeconds` | int | `30` | `Dataset`: seconds between retries of a failed build while no version exists. |
+| `RetryCount` | int | `0` | `Dataset`: how many times a failed build is retried, `RetrySeconds` apart, while no version exists. `0` means no retries. |
 | `Priority` | CacheItemPriority | `Normal` | `Lookup`: memory cache priority of entries. |
 | `MemoryCacheTimeout` | TimeSpan? | `SyncSettings.MemoryCacheTimeout` | `Lookup`: lifetime of memory entries. |
 | `StorageCacheTimeout` | TimeSpan? | `SyncSettings.StorageCacheTimeout` | `Lookup`: lifetime of stored entries. |
@@ -97,6 +98,7 @@ public abstract class LookupCache<TValue> : UserCache where TValue : class
 	protected abstract Task<TValue?> OnMissAsync( string key, CancellationToken ct );
 	protected virtual Task OnChangeAsync( ChangeSet changes, CancellationToken ct );
 	protected virtual Task OnRebuildAsync( BuildReason reason, CancellationToken ct );
+	protected virtual Task OnClearedAsync( BuildReason reason, CancellationToken ct );
 	protected virtual CacheClearDecision OnCacheCleared( CacheClearSource source );
 }
 ```
@@ -107,7 +109,8 @@ public abstract class LookupCache<TValue> : UserCache where TValue : class
 | `Set`, `Remove` | Store or remove an entry in memory and on disk. |
 | `OnMissAsync` | Loads the value for a key that is not cached. Return `null` when there is none; `null` is not stored. |
 | `OnChangeAsync` | Applies a webhook `ChangeSet`. Default: removes the keys `Id.ToString( "N" )` and `Id.ToString( "D" )` for each changed item, so key your entries by item ID in one of those formats or override this. |
-| `OnRebuildAsync` | Runs on the `Rebuild` schedule and the Tools **Rebuild now** action. Default: clears memory and disk. |
+| `OnRebuildAsync` | Runs on the `Rebuild` schedule, a `Rebuild` decision on an SDK cache clear, and the Tools **Rebuild** action. Override it for rebuild work such as pre-warming or re-seeding; the Tools page shows **Rebuild** only when it is overridden. Default: deletes memory and stored entries, then runs `OnClearedAsync`. |
+| `OnClearedAsync` | Runs after memory and stored entries are deleted, whichever path deleted them: the Tools **Clear** action, a `Clear` decision on an SDK cache clear, or the default `OnRebuildAsync`. Override it to drop state derived from the entries, such as in-memory projections. An exception is logged and shown as a failed build; the entries stay deleted. Default: does nothing. |
 
 ## Caching modes
 
@@ -124,7 +127,7 @@ Stored data lives under `{SyncSettings.DataPath}/user/{name}/`, or under `{SyncS
 - **Startup.** A `Dataset` loads its stored version when one exists. It then builds in the background when there is no version, or when the stored version is older than `MaxAge`. Readers calling `GetAsync` wait for the first version; `Current` is empty until then. With `ReadinessRequired`, the readiness probe reports not ready until a version exists, so a container platform keeps the instance out of rotation.
 - **Schedule.** `Rebuild` runs a full build (`Dataset`) or `OnRebuildAsync` (`Lookup`) at each occurrence.
 - **Changes.** Each `ChangeSet` from a webhook named in `Webhooks` goes to `OnChangeAsync`. Changes arriving during a build are applied once the build finishes.
-- **Build failures.** A failed build is logged and shown on the Tools page. When a version exists, it stays current. When none exists, the build is retried every `RetrySeconds` until one succeeds.
+- **Build failures.** A failed build is logged and shown on the Tools page. When a version exists, it stays current. When none exists, the build is retried up to `RetryCount` times, `RetrySeconds` apart; the default `0` means no retries, and the next Startup, Tools, cache-clear or scheduled build starts a fresh count. While a peer instance holds the build lease, an instance with no version checks again every `RetrySeconds` whatever `RetryCount` is, because it waits for the peer's version and runs no build of its own.
 - **Licence.** User caches do not start when the licence check fails.
 
 ## User caches and SDK cache clears
@@ -135,7 +138,7 @@ User caches are separate from the SDK's page cache. An SDK cache clear (from the
 | - | - |
 | `Ignore` | Nothing happens. |
 | `Rebuild` | A `Dataset` builds a new version, serving the current one meanwhile. A `Lookup` runs `OnRebuildAsync`. |
-| `Clear` | The contents are deleted. A `Dataset` then builds a new version. |
+| `Clear` | The contents are deleted. A `Dataset` then builds a new version from nothing. A `Lookup` then runs `OnClearedAsync`. |
 
 The default rebuilds on a clear from the Tools page (`CacheClearSource.Tools`), and on a webhook clear (`CacheClearSource.Webhook`) when the cache has no `Webhooks` of its own. It ignores everything else, including clears from other instances and the cache-reset API. A cache fed by its own webhooks is kept current by them, so the publish clear is not needed.
 

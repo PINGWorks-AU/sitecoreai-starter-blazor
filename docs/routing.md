@@ -22,6 +22,9 @@ In Blazor apps the `App.razor` file is typically used as the entry point, with t
     <SectionOutlet SectionName="SitecoreEditingScripts" />
 </head>
 <body>
+    <!-- outlet used by the SDK while editing -->
+    <SectionOutlet SectionName="SitecoreEditingNotices" />
+
     <Routes />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
@@ -42,6 +45,7 @@ For this reason we add the following SectionOutlet elements:
 - `HeadLayout` / `ScriptLayout` - these allow a Razor layout (e.g. `MainLayout.razor`) to push site-wide CSS and scripts into the output HTML
 - `HeadPage` / `ScriptPage` - these allow a Razor page (e.g. `Page.razor`) to push page-specific CSS and scripts into the output HTML
 - `SitecoreEditingScripts` - the SDK itself writes to this outlet when the page is loaded inside the Pages editor. You do not push to it from your own components.
+- `SitecoreEditingNotices` - the SDK writes the [hand-typed media URL banner](editing.md#hand-typed-media-urls) here while editing. Place it first in `<body>`. You do not push to it from your own components.
 
 ## Routes.razor
 

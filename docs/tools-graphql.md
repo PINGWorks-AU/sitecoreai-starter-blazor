@@ -16,6 +16,8 @@ A control bar across the top selects the page to load:
 
 Only paths that are **known routes** for the selected host and language resolve. If a path isn't a known route, the viewer shows a short "No content returned" notice rather than an error.
 
+When Sitecore reports no routes for the site, **Page path** is a plain text box starting at `/`, and any path you type is loaded. See [Page URLs](tools-routes.md#no-page-urls) for when this happens.
+
 ## Component hierarchy (left)
 
 The left pane is a tree built from the layout JSON — a fast way to navigate a large response:

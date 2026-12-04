@@ -31,9 +31,41 @@ The response is cached and varies by host, origin and secret.
 
 Default path `/api/editing/render`. Pages calls this to render a specific item/version/language in editing context. The SDK validates the secret and the route, then redirects to the actual page URL carrying the editing query parameters, so the page renders through the normal routing pipeline with editing turned on.
 
-### Media while editing
+### Media paths
 
-When editing, requests for `/-/media/...` (and `/-/jssmedia/...`) are redirected to the authoring host so that unpublished media renders correctly in the editor. This is gated on the `sc_headless_mode=edit` cookie.
+Classic media paths - `/-/media/…`, `/~/media/…` and `/-/jssmedia/…`, common in content migrated from Sitecore XP, typed by hand, or built from an item path in cached data - answer on every host:
+
+| Host | Response |
+| - | - |
+| Editing host (`EnableEditingMode = true` with an `EditingSecret`) | The image itself, served by the editing host from unpublished content. Visitors do not need a CM login. See [Unpublished images on an editing host](#unpublished-images-on-an-editing-host). |
+| Editing host without an `EditingSecret` | `302` to the authoring host (`https://{EnvironmentHostName}/-/media/…`), which asks for a CM login. Not cached. |
+| Delivery host | `302` to `{Media:EdgeMediaBaseUrl}/media/…`, the published Edge media URL. The path and query string (for example `h`, `w`) pass through unchanged. Cached for an hour. Returns `404` when `EdgeMediaBaseUrl` is not set. Unpublished media is not reachable: Edge returns `404`. |
+
+Example: `https://www.example.com/-/media/Project/site/imgs/logo.png?w=420` redirects to `https://edge.sitecorecloud.io/<tenant>/media/Project/site/imgs/logo.png?w=420`.
+
+ID-form paths (`/-/media/{guid}.ashx`) resolve on an editing host. On a delivery host they are not resolved: publishing rewrites them in rich text, and a hand-typed one returns `404` from Edge.
+
+### Unpublished images on an editing host
+
+The CM only serves unpublished media to a logged-in author, or to a request carrying a signature (`tt`, `ttc`) the CM issued for that one media item. A signature expires after `Media.UrlSignatureExpirationTimeout` on the CM, 10 minutes by default, and covers every size of that item.
+
+For each classic media path request, the editing host:
+
+1. Asks Preview GraphQL for the media item's URL, which the CM returns signed. The item is looked up by its path under `/sitecore/media library/`, then with dashes read as spaces, or by ID for ID-form paths.
+1. Fetches the image from the CM with that signature and the request's own query string, so `w`, `h` and `hash` behave as they do on the CM: a size the CM signed with `hash` is resized by the CM, and resize parameters without a `hash` return the original.
+1. Serves the image with `Cache-Control: private, no-cache`.
+
+When the media item is not found, or the CM does not return an image, the request falls back to the `302` to the authoring host.
+
+Set `Media:PreviewImageCacheTimeout` to keep fetched images on disk under `SyncSettings:DataPath/PreviewImages`, so each image and size is fetched from the CM once per timeout for every visitor. Cached images carry an `ETag`, so browsers revalidate with a `304`. Expired images are removed at startup and every 24 hours. With the default of zero, every request fetches the image from the CM. Inspect and remove cached images on the [Image cache](tools-image-cache.md) tab of the Tools page.
+
+Editing hosts do not cache page layouts: preview Edge signs media URLs (`ttc`, `tt`) and the signature expires after a few minutes, so every page is fetched fresh. See [Caching and content sync](caching-sync.md).
+
+### Hand-typed media URLs
+
+A media path typed into a rich-text field or an external General Link is not a media item reference, so Sitecore does not publish the media with the page. While editing, the SDK lists any such URL on the page in a banner at the top of the window, so authors can replace each one with a media item reference before publishing. URLs Sitecore generated for a media item reference carry `ttc` and `tt` signing parameters and are not listed.
+
+The banner renders through the `SitecoreEditingNotices` section outlet (see [Installation](installation.md)).
 
 ## Metadata editing mode
 

@@ -1,7 +1,7 @@
-# Edge Settings
+# Edge settings
 [&lt; Docs index](index.md)
 
-The **Edge Settings** tool on the [Tools page](tools.md) reads and updates the cache configuration of your Sitecore Experience Edge **tenant** — the server-side counterpart to the SDK's own [local cache](caching-sync.md). From here you can review Edge's content and media cache TTLs, toggle its auto-clear-on-publish behaviour, and clear the whole tenant cache on demand.
+The **Edge settings** tool on the [Tools page](tools.md) reads and updates the cache configuration of your Sitecore Experience Edge **tenant** — the server-side counterpart to the SDK's own [local cache](caching-sync.md). From here you can review Edge's content and media cache TTLs, toggle its auto-clear-on-publish behaviour, and clear the whole tenant cache on demand.
 
 It talks to Sitecore through the Experience Edge **Admin SDK**.
 
@@ -36,7 +36,7 @@ A **Clear tenant cache** button (shown when read-write, behind a confirmation �
 
 ## Access
 
-The Edge Settings tool is part of the Tools page and inherits its protection — keep `/.tools` restricted to trusted IPs via [IP and path access control](ip-path-security.md).
+The Edge settings tool is part of the Tools page and inherits its protection — keep `/.tools` restricted to trusted IPs via [IP and path access control](ip-path-security.md).
 
 ## Related
 

@@ -18,6 +18,8 @@ The SDK caches layout responses in two layers:
 | `MemoryOnly` | In-memory cache only; nothing is written to disk. |
 | `Disabled` | No caching. Every request goes to Edge. Useful while debugging content issues, not for production. |
 
+Editing hosts (`SitecoreSettings.EnableEditingMode = true`) do not cache page layouts and skip the startup preload, whatever `CachingMode` says: they read preview Edge, whose signed media URLs expire after a few minutes. See [Media paths](editing.md#media-paths).
+
 ## Warm on startup: preload
 
 When the application starts, the SDK's content sync engine runs before the site begins serving pages. It:

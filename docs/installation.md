@@ -163,6 +163,8 @@ If you don't want to use the Blazor template included in the Starter Kit, there'
     1. `<SectionOutlet SectionName="HeadLayout" />`
     1. `<SectionOutlet SectionName="HeadPage" />`
     1. `<SectionOutlet SectionName="SitecoreEditingScripts" />`
+1. In `App.razor` add the following section outlet as the first child of `<body>`:
+    1. `<SectionOutlet SectionName="SitecoreEditingNotices" />`
 1. In `App.razor` add the following section outlets before the end body tag `</body>`:
     1. `<SectionOutlet SectionName="ScriptLayout" />`
     1. `<SectionOutlet SectionName="ScriptPage" />`
@@ -174,7 +176,7 @@ If you don't want to use the Blazor template included in the Starter Kit, there'
     </SectionContent>
     ```
 
-`SitecoreEditingScripts` is rendered automatically by the SDK while editing - you do not need to opt-in to it explicitly inside your layout.
+`SitecoreEditingScripts` and `SitecoreEditingNotices` are rendered automatically by the SDK while editing - you do not need to opt-in to them explicitly inside your layout. `SitecoreEditingNotices` shows the [hand-typed media URL banner](editing.md#hand-typed-media-urls); it appears only when `<Routes />` renders in static SSR (no `@rendermode` on `<Routes>`), because section content does not cross a render-mode boundary.
 
 ## Webhook-only host (optional)
 

@@ -88,7 +88,8 @@ The Content SDK has the following capabilities that the Blazor SDK does not yet 
 1. [GraphQL Viewer](/docs/tools-graphql.md)
 1. [Webhooks](/docs/tools-webhooks.md)
 1. [User caches](/docs/tools-user-caches.md)
-1. [Edge Settings](/docs/tools-edge-settings.md)
+1. [Image cache](/docs/tools-image-cache.md)
+1. [Edge settings](/docs/tools-edge-settings.md)
 
 ### In development (placeholders)
 

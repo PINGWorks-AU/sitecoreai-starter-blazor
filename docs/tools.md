@@ -1,7 +1,7 @@
 # The Tools page
 [&lt; Docs index](index.md)
 
-The SDK ships a built-in **Tools page** at `/.tools` — a container for developer and operations tools that run inside your live application, with access to its real services and caches. It hosts the [Cache inspection tool](tools-cache.md), the [Page URLs](tools-routes.md) viewer, the [GraphQL Viewer](tools-graphql.md), the [Webhooks](tools-webhooks.md) manager, the [User caches](tools-user-caches.md) viewer and the [Edge Settings](tools-edge-settings.md) editor.
+The SDK ships a built-in **Tools page** at `/.tools` — a container for developer and operations tools that run inside your live application, with access to its real services and caches. It hosts the [Cache inspection tool](tools-cache.md), the [Page URLs](tools-routes.md) viewer, the [GraphQL Viewer](tools-graphql.md), the [Webhooks](tools-webhooks.md) manager, the [User caches](tools-user-caches.md) viewer, the [Image cache](tools-image-cache.md) browser on editing hosts and the [Edge settings](tools-edge-settings.md) editor.
 
 ## Access
 
@@ -22,7 +22,7 @@ The `SitecoreSettings.Tools` section configures the Tools page:
 | Property | Type | Default | Description |
 | - | - | - | - |
 | `TrackCacheStatistics` | bool | `true` | When `true`, the caching layer records a lightweight key + timestamp index so the Cache tool can list in-memory items. Set `false` on memory-sensitive hosts to switch the tracking off entirely. See [Cache inspection](tools-cache.md). |
-| `CacheToolsReadOnly` | bool | `false` | When `true`, the Tools page is view-only: every destructive action (item **Delete**, cache **Clear**, **Clear log**, **Reload from Sitecore**, webhook **Re-register** / **Delete**, user cache rebuild / clear) is hidden and disabled. Use this in shared or production-adjacent environments where you want visibility without the ability to mutate the cache. |
+| `CacheToolsReadOnly` | bool | `false` | When `true`, the Tools page is view-only: every destructive action (item **Delete**, cache **Clear**, **Clear log**, **Reload from Sitecore**, webhook **Re-register** / **Delete**, user cache **Online rebuild** / **Clear and rebuild** / **Rebuild** / **Clear**, image cache **Remove** / **Clear**) is hidden and disabled. Use this in shared or production-adjacent environments where you want visibility without the ability to mutate the cache. |
 
 > [!NOTE]
 > `CacheToolsReadOnly` is enforced both in the UI (the buttons don't render) and in the service layer (the operations no-op), so it can't be bypassed by crafting a request directly.
@@ -37,8 +37,9 @@ Each tool is a **tab** on the page. The page itself owns no tab list — it asks
 | [Page URLs](tools-routes.md) | Available | Browse the site's page URLs and redirects per language; reload the site map from Sitecore. |
 | [GraphQL](tools-graphql.md) | Available | Inspect the raw Edge layout JSON for any page, with a placeholder / component / item tree to navigate it. |
 | [Webhooks](tools-webhooks.md) | Available | Review every configured webhook, its registration state, calls and consumers; re-register webhooks, delete unmatched registrations and inspect the webhooks registered with Edge. |
-| [User caches](tools-user-caches.md) | Available | Inspect your own [user caches](user-caches.md), rebuild or clear them, and browse their items. |
-| [Edge Settings](tools-edge-settings.md) | Available | View and update the Edge tenant's cache settings; clear the tenant cache. |
+| [User caches](tools-user-caches.md) | Available | Inspect your own [user caches](user-caches.md), follow builds in progress, and rebuild or clear them. |
+| [Image cache](tools-image-cache.md) | Available on editing hosts | Browse the unpublished images the editing host keeps on disk, sorted by route, data or expiry; remove one or several images, every search match, or clear them all. |
+| [Edge settings](tools-edge-settings.md) | Available | View and update the Edge tenant's cache settings; clear the tenant cache. |
 
 ## Writing your own tab
 
@@ -85,7 +86,7 @@ builder.Services.AddSingleton<IToolsTab, DiagnosticsTab>();
 It now appears on `/.tools` automatically, in nav order of registration, grouped by `Group`. Inactive tabs stay rendered but hidden, so each tab keeps its state as you switch between them.
 
 > [!NOTE]
-> The built-in tabs (Cache, Page URLs, GraphQL, Webhooks, User caches and Edge Settings) are registered by the SDK exactly this way — there's no privileged code path. Your tabs are first-class citizens alongside them.
+> The built-in tabs (Cache, Page URLs, GraphQL, Webhooks, User caches, Image cache and Edge settings) are registered by the SDK exactly this way — there's no privileged code path. Your tabs are first-class citizens alongside them.
 
 ## Related
 
@@ -94,7 +95,8 @@ It now appears on `/.tools` automatically, in nav order of registration, grouped
 - [GraphQL Viewer](tools-graphql.md) — inspect the raw layout JSON for any page.
 - [Webhooks](tools-webhooks.md) — review webhook registration, calls and consumers.
 - [User caches](tools-user-caches.md) — inspect, rebuild and clear your own caches.
-- [Edge Settings](tools-edge-settings.md) — view/update Edge tenant cache settings.
+- [Image cache](tools-image-cache.md) — browse and remove the editing host's cached images.
+- [Edge settings](tools-edge-settings.md) — view/update Edge tenant cache settings.
 - [IP and path access control](ip-path-security.md) — how `/.tools` is protected.
 - [Configuration settings](settings.md) — the full settings reference.
 

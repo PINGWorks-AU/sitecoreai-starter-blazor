@@ -21,6 +21,10 @@ Each redirect row shows:
 
 The list of routes the site serves. Each URL opens the page in a new browser tab. Only these paths are sent to Experience Edge; any other path is served as not found without an Edge request (see [Caching and content sync](caching-sync.md#uncached-page-requests)).
 
+### No page URLs
+
+Edge builds the route list from a search index. When the index has not picked up a site's pages, for example after a bulk import with indexing turned off, the list is empty even though the pages exist and render by path. Redirects are listed separately and can still appear. Re-index the site's tree in Sitecore (Content Editor, Developer tab, **Re-Index Tree** on the site's Home item), then click **Reload from Sitecore**. Until then the [GraphQL](tools-graphql.md) tool accepts a typed page path.
+
 ## Filtering
 
 Each list has a filter box and a count badge. The filter matches the whole value, case-insensitively: `*` matches any run of characters and `_` matches any single character, so `/blog/*` lists every blog page. The first 50 matches are shown; **Show all** lists the rest.
