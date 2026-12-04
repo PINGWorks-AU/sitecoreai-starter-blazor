@@ -7,18 +7,18 @@ The tab has three sub-tabs:
 
 | Sub-tab | What it shows |
 | - | - |
-| **Auth Webhooks** | Every webhook configured under `Webhooks` (plus the `Publish` webhook that `SyncSettings.ChangeFeed` defines), with its registration state, call statistics and consumers. |
+| **All Webhooks** | Every webhook configured under `Webhooks` (plus the `Publish` webhook that `SyncSettings.ChangeFeed` defines), with its registration state, call statistics and consumers. |
 | **Unmatched registrations** | Edge hooks and Content Management (CM) items labelled for this host that no configured webhook claims. |
 | **Edge Webhooks** | Every webhook registered for the Edge environment, with its detail and recent runs. |
 
 ## Credentials required
 
-- **Auth Webhooks** and **Unmatched registrations** use the credentials each webhook is configured with. `EdgePublish` webhooks use Edge **administration credentials** (`ClientId` / `ClientSecret` on the webhook; for the `Publish` webhook, `SyncSettings.ChangeFeed.ClientId` / `ClientSecret`). `ItemEvent`, `SubmitAction` and `ValidationAction` webhooks use an **environment Automation client**; Edge administration credentials do not reach the CM.
-- **Edge Webhooks** uses `SyncSettings.ChangeFeed.ClientId` and `ClientSecret` through the Experience Edge **Admin SDK**. When they aren't configured, that sub-tab shows a **403 “Credentials required”** state instead of the list.
+- **All Webhooks** and **Unmatched registrations** use the credentials each webhook is configured with. `EdgePublish` webhooks use Edge **administration credentials** (`ClientId` / `ClientSecret` on the webhook; for the `Publish` webhook, `SyncSettings.ChangeFeed.ClientId` / `ClientSecret`). `ItemEvent`, `SubmitAction` and `ValidationAction` webhooks use an **environment Automation client**; Edge administration credentials do not reach the CM.
+- **Edge Webhooks** uses Edge **administration credentials** — the `ClientId` and `ClientSecret` of any `EdgePublish` webhook under `Webhooks`, or `SyncSettings.ChangeFeed.ClientId` / `ClientSecret` for the `Publish` webhook (set via [User Secrets](settings.md)). When several `EdgePublish` webhooks carry credentials, the first one configured is used, through the Experience Edge **Admin SDK**. When none are configured, that sub-tab shows a **403 “Credentials required”** state instead of the list.
 
 Set credentials through [User Secrets](settings.md). See [Webhooks](webhooks.md) for how each type registers.
 
-## Auth Webhooks
+## All Webhooks
 
 One row per configured webhook. Selecting a row shows its detail on the right.
 
@@ -55,7 +55,7 @@ Lists every webhook registered for the Edge environment, whichever host created 
 
 ### The webhook list (left)
 
-Every webhook is listed with its **label** and **callback URL**. The `Publish` webhook for the current host is tagged with a **“This machine”** badge — the one whose label equals this host's identifier (`SyncSettings.ChangeFeed.UniqueId`, falling back to the machine name), so you can tell your own environment's webhook apart from those belonging to other developers or clusters. Named webhooks are labelled `{UniqueId}:{name}` and are identified on the **Auth Webhooks** sub-tab instead.
+Every webhook is listed with its **label** and **callback URL**. The `Publish` webhook for the current host is tagged with a **“This machine”** badge — the one whose label equals this host's identifier (`SyncSettings.ChangeFeed.UniqueId`, falling back to the machine name), so you can tell your own environment's webhook apart from those belonging to other developers or clusters. Named webhooks are labelled `{UniqueId}:{name}` and are identified on the **All Webhooks** sub-tab instead.
 
 Each row has a **Delete** button (behind a confirmation) that removes the webhook via the Admin SDK — Sitecore then stops posting notifications to it.
 
